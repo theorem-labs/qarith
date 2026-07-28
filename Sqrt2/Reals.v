@@ -14,13 +14,31 @@
 (* 02110-1301 USA                                                     *)
 
 
-Require Export Max.
+Require Export Arith.
 Require Export Zpower.
 Require Export Zlogarithm.
+Require Import Lia.
 Require Export QArith.
 Require Export Qpower.
 Open Scope Z_scope.
 Open Scope Q_scope.
+
+(* The flat [Zxxx] names of ZArith, and the unqualified [inj_S] of
+   [Znat], are no longer exported by the standard library; they are
+   aliased here to their current spellings so that the development
+   below is unchanged. *)
+
+Notation inj_S := Znat.Nat2Z.inj_succ (only parsing).
+Notation Zsucc := Z.succ (only parsing).
+Notation Zle_refl := Z.le_refl (only parsing).
+Notation Zcompare_rec := ZArith_dec.Zcompare_rec (only parsing).
+Notation Z_lt_rec := Wf_Z.Z_lt_rec (only parsing).
+
+Lemma Zmult_le_compat :
+ forall n m p q : Z, (n <= p)%Z -> (m <= q)%Z -> (0 <= n)%Z -> (0 <= m)%Z ->
+ (n * m <= p * q)%Z.
+Proof
+  (fun n m p q H1 H2 H3 H4 => Z.mul_le_mono_nonneg n p m q H3 H1 H4 H2).
 
 Require Extraction.
 
@@ -378,7 +396,7 @@ rewrite  two_p_correct.
 rewrite log_sup_log_sup.
 set (ab := (Qden b * Qden a)%positive) in *.
 assert ('ab <= two_p (log_sup ab)).
- red; simpl; simpl_mult; destruct (log_sup_correct2 ab) as (_,H0); omega.
+ red; simpl; simpl_mult; destruct (log_sup_correct2 ab) as (_,H0); lia.
 apply Qmult_lt_0_le_reg_r with (two_p (log_sup ab)).
 apply Qlt_le_trans with ('ab); [compute|]; auto.
 rewrite Qmult_comm.
@@ -390,7 +408,7 @@ apply Qle_trans with ('ab*(b+-a)); [|
 unfold ab; red; simpl.
 set (baab := ((Qnum b)*'(Qden a)+-(Qnum a)*'(Qden b))%Z).
 assert (1 <= baab)%Z.
- unfold baab; rewrite <- Zopp_mult_distr_l; red in H; omega.
+ unfold baab; rewrite <- Zopp_mult_distr_l; red in H; lia.
 destruct baab.
 (*baab = 0*)
 elim H1; auto.
@@ -456,7 +474,7 @@ Require Zcomplements.
 
 Definition sqrt2_approx : nat -> itvl.
 induction 1. 
-apply (Build_itvl 1 2); unfold Qlt; simpl; omega.
+apply (Build_itvl 1 2); unfold Qlt; simpl; lia.
 elim IHnat; intros a b ab.
 set (c:= (Qred ((2#3)*a+(1#3)*b))).
 set (d:= (Qred ((1#3)*a+(2#3)*b))).
