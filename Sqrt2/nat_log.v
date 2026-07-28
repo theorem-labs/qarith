@@ -15,7 +15,23 @@
 
 
 Require Import ZArith.
-Require Import Zlogarithm.
+Require Import Lia.
+
+Fixpoint log_inf (p : positive) : Z :=
+  match p with
+  | xH => 0
+  | xO q => Z.succ (log_inf q)
+  | xI q => Z.succ (log_inf q)
+  end.
+
+Fixpoint log_sup (p : positive) : Z :=
+  match p with
+  | xH => 0
+  | xO q => Z.succ (log_sup q)
+  | xI q => Z.succ (Z.succ (log_inf q))
+  end.
+
+Local Open Scope Z_scope.
 
 Fixpoint nat_log_inf (p : positive) : nat :=
   match p with
@@ -47,4 +63,38 @@ intros; simpl (nat_log_sup (xI p0)) in |- *; simpl (log_sup (xI p0)) in |- *.
 rewrite <- log_inf_log_inf; do 2 rewrite Znat.inj_S; auto.
 intros; simpl (nat_log_sup (xO p0)) in |- *; simpl (log_sup (xO p0)) in |- *.
 rewrite <- H; apply Znat.inj_S.
+Qed.
+
+Lemma log_inf_log2 :
+ forall p : positive, log_inf p = Z.log2 (Zpos p).
+Proof.
+  induction p; simpl.
+  - change (Z.succ (log_inf p) = Z.log2 (2 * (Zpos p) + 1)).
+    rewrite Z.log2_succ_double by lia. rewrite <- IHp. lia.
+  - change (Z.succ (log_inf p) = Z.log2 (2 * (Zpos p))).
+    rewrite Z.log2_double by lia. rewrite <- IHp. lia.
+  - reflexivity.
+Qed.
+
+Lemma log_sup_log2_up :
+ forall p : positive, log_sup p = Z.log2_up (Zpos p).
+Proof.
+  induction p; simpl.
+  - change (Z.succ (Z.succ (log_inf p)) = Z.log2_up (2 * (Zpos p) + 1)).
+    rewrite Z.log2_up_succ_double by lia. rewrite <- log_inf_log2. lia.
+  - change (Z.succ (log_sup p) = Z.log2_up (2 * (Zpos p))).
+    rewrite Z.log2_up_double by lia. rewrite <- IHp. lia.
+  - reflexivity.
+Qed.
+
+Lemma log_sup_correct2 :
+ forall p : positive,
+   two_p (Z.pred (log_sup p)) < Zpos p <= two_p (log_sup p).
+Proof.
+  intro p.
+  rewrite !two_p_correct, log_sup_log2_up.
+  destruct p.
+  - apply Z.log2_up_spec; lia.
+  - apply Z.log2_up_spec; lia.
+  - compute; split; [reflexivity | discriminate].
 Qed.

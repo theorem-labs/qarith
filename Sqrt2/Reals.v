@@ -14,11 +14,12 @@
 (* 02110-1301 USA                                                     *)
 
 
-Require Export Max.
+Require Export Arith.
 Require Export Zpower.
-Require Export Zlogarithm.
+Require Export nat_log.
 Require Export QArith.
 Require Export Qpower.
+Require Import Lia.
 Open Scope Z_scope.
 Open Scope Q_scope.
 
@@ -28,8 +29,8 @@ Coercion inject_Z : Z >-> Q.
 Local Coercion Z_of_nat : nat >-> Z.
 
 Ltac QpowerSimpl :=
-(repeat rewrite inj_S;
- unfold Zsucc;
+(repeat rewrite Znat.inj_S;
+ unfold Z.succ;
  repeat rewrite Qpower_plus; try discriminate;
  simpl).
 
@@ -378,7 +379,7 @@ rewrite  two_p_correct.
 rewrite log_sup_log_sup.
 set (ab := (Qden b * Qden a)%positive) in *.
 assert ('ab <= two_p (log_sup ab)).
- red; simpl; simpl_mult; destruct (log_sup_correct2 ab) as (_,H0); omega.
+ red; simpl; simpl_mult; destruct (log_sup_correct2 ab) as (_,H0); lia.
 apply Qmult_lt_0_le_reg_r with (two_p (log_sup ab)).
 apply Qlt_le_trans with ('ab); [compute|]; auto.
 rewrite Qmult_comm.
@@ -390,19 +391,17 @@ apply Qle_trans with ('ab*(b+-a)); [|
 unfold ab; red; simpl.
 set (baab := ((Qnum b)*'(Qden a)+-(Qnum a)*'(Qden b))%Z).
 assert (1 <= baab)%Z.
- unfold baab; rewrite <- Zopp_mult_distr_l; red in H; omega.
+ unfold baab; rewrite <- Zopp_mult_distr_l; red in H; lia.
 destruct baab.
 (*baab = 0*)
 elim H1; auto.
 (*baab>0*)
 simpl_mult.
 rewrite Zmult_1_r.
-assert (H2:=Zmult_le_compat (' Qden b * ' Qden a) 1 (' Qden b * ' Qden a) ('p)).
+assert (H2:=Z.mul_le_mono_nonneg (' Qden b * ' Qden a)
+  (' Qden b * ' Qden a) 1 ('p)).
 rewrite Zmult_1_r in H2.
-apply H2; auto.
-apply Zle_refl.
-compute; intro; discriminate.
-compute; intro; discriminate.
+apply H2; [lia | apply Z.le_refl | lia | exact H1].
 (*baab<0*)
 elim H1; auto.
 Defined.
@@ -456,7 +455,7 @@ Require Zcomplements.
 
 Definition sqrt2_approx : nat -> itvl.
 induction 1. 
-apply (Build_itvl 1 2); unfold Qlt; simpl; omega.
+apply (Build_itvl 1 2); unfold Qlt; simpl; lia.
 elim IHnat; intros a b ab.
 set (c:= (Qred ((2#3)*a+(1#3)*b))).
 set (d:= (Qred ((1#3)*a+(2#3)*b))).
@@ -489,6 +488,4 @@ apply (Build_R (fun n => lft (sqrt2_approx n)) (fun k => plus k k)).
 fedup.
 Defined.
 
-Extraction Inline Zcompare_rec Z_lt_rec.
 Extraction "sqrt2.ml" sqrt2.
-
